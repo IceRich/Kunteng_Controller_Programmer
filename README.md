@@ -1,53 +1,64 @@
-# Important
+# BMSBattery S-Series Controller Firmware (Modernized Fork)
 
-Caution! this is not a professional project. Anything you do with this firmware is at your own risk. In any case, use a quick fuse in the power supply to minimize the risk of destroying the controller, battery or motor!
+> **Wichtig / Sicherheitshinweis:** Dies ist ein Open-Source-Hobbyprojekt – jede Nutzung erfolgt auf eigene Gefahr. Verwende beim Testen am Controller immer eine flinke Sicherung in der Stromversorgung!
 
-Please read and reread the [wiki](https://github.com/stancecoke/BMSBattery_S_controllers_firmware/wiki).
+Open-Source-Firmware für Kunteng-Sinus-Controller (BMSBattery S-Serie, z. B. S06S / KT36 auf Basis des **STM8S105**), ursprünglich von [Casainho](https://github.com/OpenSource-EBike-firmware/BMSBattery_S_controllers_firmware), dem [Forumscontroller](https://github.com/jenkie/Arduino-Pedelec-Controller) und weiterentwickelt von [stancecoke](https://github.com/stancecoke/BMSBattery_S_controllers_firmware).
 
-## Preface
+---
 
-Many thanks to the team of the Forumscontroller, Main functions are from [there](https://github.com/jenkie/Arduino-Pedelec-Controller)!
+## Schnellstart: Web-Konfigurator
 
-This is the maintained fork of [casainho's project(not maintained)](https://github.com/OpenSource-EBike-firmware/BMSBattery_S_controllers_firmware)
+Statt des alten Java-Konfigurators steht eine moderne, abhängigkeitsfreie **Web-UI** zur Verfügung (benötigt nur Python 3):
 
-## About the project
+```bash
+python configurator.py
+```
+*(Unter Windows genügt auch ein Doppelklick auf `Start_Configurator.bat`.)*
 
-This firmware replaces the closed source one on Kunteng sine wave controllers. It enables you to change basically anything about the way the controller reacts to inputs (throttle, PAS, torque sensor, brake, displays) and handles different modes/states concerning  power output.
-[A graphical tool](https://github.com/stancecoke/BMSBattery_S_controllers_firmware/wiki/04-The-Java-Tool) is available, which allows the use of the firmware even for less experienced Windows users without programming knowledge. With the [BluOsec android app](https://github.com/stancecoke/BMSBattery_S_controllers_firmware/wiki/05-The-BluOSEC-Android-App) you can control the assist level and set many parameters at runtime.  [Download it by clicking this link](https://github.com/Xnyle/bluosec-apk/raw/master/BluOsec-release.apk).
+Der Browser öffnet automatisch `http://127.0.0.1:8765`:
+- Bestehende Profile aus `configs/proven/` und `configs/experimental/` laden oder eigene Profile speichern
+- Alle Parameter übersichtlich in 6 Kategorien bearbeiten (inkl. Plausibilitätsprüfung & Live-Vorschau von `include/config.h`)
+- **Direkt aus der UI kompilieren (`make`), flashen (`make flash`) und `ui16_control_state`-Werte dekodieren**
 
-### Help out yo
+---
 
- If you want something added / changed that isn't already implemented / beta / buggy, you have to get involved yourself. This is a hobbyists project and there is no one else to blame than yourself if something isn't working as desired ;-)
+## Kompilieren & Flashen per Kommandozeile
 
-### What works  
+Voraussetzungen: **SDCC** (getestet mit 4.0.0), **GNU Make** sowie **STVP_CmdLine** (Windows) oder **stm8flash** (Linux/macOS).
 
-* Sine wave control with simplified FOC  
-* Overvoltage (regeneration) and undervoltage protection
-* Motor stop while braking
-* Driving modes:  
-    * PAS sensor with torque simulation and reverse step detection
-    * Throttle (also as override)
-    * Torque sensor  
-    * Recuperation via analog "thumb brake" signal or digitally by brake switch  
-    * Start-up support in torque sensor mode  
-    * Pushing aid
-    * Block commutation during start-up (only if you have o motor without "weird" angle definitions.
-* Displays:
-    * Kunteng LCD3 / LCD5 (C/P parameters mapped differently)
-    * BluOsec App as Display / as Trip monitor / for on the fly configuration  
-    * Kingmeter J-LCD and Forerider App (not tested for a long time now)
+```bash
+make          # Kompiliert die Firmware nach build/firmware.hex
+make flash    # Flasht build/firmware.hex per ST-LINK (SWIM)
+make unlock   # Schreibt Option Bytes (Achtung: löscht Original-Firmware!)
+make clean    # Entfernt build/
+```
 
-### What doesn't
+---
 
-* You debug it thoroughly
-* You tell us / patch it yourself ;-)
+## Projektstruktur
 
-## For further reading
+```text
+├── src/                  # Firmware-Quellcode (*.c)
+├── include/              # Header-Dateien (*.h) inkl. aktiver config.h
+├── lib/StdPeriphLib/     # STM8S Standard Peripheral Library
+├── wavetables/           # Sinus-/SVM-Lookup-Tabellen
+├── configs/
+│   ├── proven/           # Bewährte Konfigurationsprofile (*.ini)
+│   └── experimental/     # Experimentelle & eigene Profile (*.ini)
+├── webui/                # Moderne Browser-Oberfläche für den Konfigurator
+├── configurator.py       # Lokaler Python-Server für die Web-UI
+├── Start_Configurator.bat# Windows-Schnellstarter für die Web-UI
+├── scripts/              # Batch-Skripte, optionbytes.hex, factory_defaults.bin
+├── docs/                 # Hardware-Doku & Windows-Toolchain-Anleitung
+├── test/                 # PC-Testprogramme & Wavetable-Tests
+├── tools/                # OpenOCD-Skripte, udev-Regeln, Legacy JavaConfigurator
+└── Makefile              # Einheitliches Cross-Platform-Makefile (baut in build/)
+```
 
-The documentation on the project, aka wiki, can be found [here](https://github.com/stancecoke/BMSBattery_S_controllers_firmware/wiki)  
+---
 
-The corresponding thread in the german Pedelecforum [can be found here](https://www.pedelecforum.de/forum/index.php?threads/custom-rom-f%C3%BCr-kunteng-s06s-kt36-controller.50061/)  
+## Weiterführende Links
 
-## Want to help
-
-There is always things to improve, don't hesitate to get involved if you have improvements in mind.
+- [Original-Wiki (stancecoke)](https://github.com/stancecoke/BMSBattery_S_controllers_firmware/wiki)
+- [BluOsec Android-App](https://github.com/stancecoke/BMSBattery_S_controllers_firmware/wiki/05-The-BluOSEC-Android-App)
+- [Pedelecforum-Thread](https://www.pedelecforum.de/forum/index.php?threads/custom-rom-f%C3%BCr-kunteng-s06s-kt36-controller.50061/)

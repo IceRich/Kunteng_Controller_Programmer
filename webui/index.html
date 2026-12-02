@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSEC Web Configurator – BMSBattery S-Series Firmware</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273449;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0ea5e9;
+    --success: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 300px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 18px;
+    gap: 16px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+  }
+  .brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+  .brand p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  .sidebar-section h3 {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .search-input, .text-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 0.86rem;
+    outline: none;
+  }
+  .search-input:focus, .text-input:focus { border-color: var(--accent); }
+
+  .profile-list {
+    max-height: 160px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .profile-item {
+    background: var(--bg);
+    border: 1px solid transparent;
+    color: var(--text);
+    text-align: left;
+    padding: 6px 9px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    word-break: break-all;
+    transition: all 0.15s;
+  }
+  .profile-item:hover { border-color: var(--accent); background: var(--surface-2); }
+  .profile-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+
+  .actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+  .btn {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-success { background: var(--success); color: #052e16; }
+  .btn-success:hover:not(:disabled) { filter: brightness(1.1); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover:not(:disabled) { border-color: var(--accent); }
+  .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); background: var(--surface-2); }
+  .tab.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); }
+
+  .status-pill {
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .status-pill.ok { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+  .status-pill.err { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+
+  .content { padding: 24px; max-width: 1100px; width: 100%; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .warnings-box {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    color: #fde68a;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    margin-bottom: 18px;
+    font-size: 0.84rem;
+    display: none;
+  }
+  .warnings-box ul { margin-left: 18px; margin-top: 4px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card h2 { font-size: 1rem; margin-bottom: 4px; color: var(--text); }
+  .card .subtitle { font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; }
+
+  .field { margin-bottom: 13px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; gap: 8px; }
+  .field label { font-size: 0.84rem; font-weight: 500; }
+  .field .macro { font-family: monospace; font-size: 0.72rem; color: var(--muted); }
+  .field .hint { font-size: 0.74rem; color: var(--muted); margin-top: 3px; }
+  .field input[type="number"], .field input[type="text"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 0.9rem;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); }
+  .field input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Display radio cards */
+  .radio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .radio-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .radio-card:hover { border-color: var(--accent); }
+  .radio-card.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+  .radio-card strong { display: block; font-size: 0.86rem; }
+  .radio-card span { font-size: 0.74rem; color: var(--muted); }
+
+  /* Assist sliders */
+  .assist-row { display: grid; grid-template-columns: 70px 1fr 62px; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .assist-row input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  /* Toggle switches */
+  .toggle-list { display: flex; flex-direction: column; gap: 8px; }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+  .toggle-row:hover { border-color: #475569; }
+  .toggle-row.warn { border-left: 3px solid var(--warn); }
+  .toggle-row.danger { border-left: 3px solid var(--danger); }
+  .toggle-info strong { display: block; font-size: 0.85rem; }
+  .toggle-info span { font-size: 0.74rem; color: var(--muted); }
+  .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #475569; border-radius: 24px; transition: 0.2s;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: 0.2s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider:before { transform: translateX(18px); }
+
+  /* Code & Console */
+  pre.code-box {
+    background: #020617;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.8rem;
+    overflow: auto;
+    max-height: 420px;
+    white-space: pre-wrap;
+    color: #cbd5e1;
+  }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .badge {
+    font-size: 0.76rem;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .runtime-tag {
+    font-size: 0.68rem;
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--muted);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 12px 18px;
+    border-radius: 9px;
+    font-size: 0.86rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.2s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 820px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <h1>OSEC Configurator</h1>
+    <p>BMSBattery S-Series (STM8S105)</p>
+  </div>
+
+  <div class="sidebar-section">
+    <h3>Profile laden</h3>
+    <input type="text" id="profileSearch" class="search-input" placeholder="Profil suchen...">
+    <div style="margin-top:8px; font-size:0.74rem; color:var(--muted);">Bewährte Profile (proven)</div>
+    <div id="provenList" class="profile-list"></div>
+    <div style="margin-top:8px; font-size:0.74rem; color:var(--muted);">Experimentelle Profile</div>
+    <div id="experimentalList" class="profile-list"></div>
+    <button class="btn btn-secondary btn-sm" style="width:100%; margin-top:8px;" onclick="loadCurrentConfig()">Aktuelle include/config.h laden</button>
+  </div>
+
+  <div class="sidebar-section">
+    <h3>Als Profil speichern (optional)</h3>
+    <input type="text" id="profileName" class="text-input" placeholder="z.B. 36V_MeinBike.ini">
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-secondary" onclick="saveConfig()">config.h speichern</button>
+    <button class="btn btn-primary" id="btnBuild" onclick="buildFirmware()">Speichern &amp; Kompilieren</button>
+    <button class="btn btn-success" id="btnFlash" onclick="flashFirmware()">Auf Controller flashen</button>
+    <button class="btn btn-danger btn-sm" onclick="unlockController()">Controller entsperren (Option Bytes)</button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <nav class="tabs">
+      <button class="tab active" data-tab="basic">1. Basis &amp; Limits</button>
+      <button class="tab" data-tab="battery">2. Akku &amp; Ströme</button>
+      <button class="tab" data-tab="pas">3. PAS, Gas &amp; Stufen</button>
+      <button class="tab" data-tab="motor">4. Motor, Hall &amp; PID</button>
+      <button class="tab" data-tab="flags">5. Fahrmodi &amp; Flags</button>
+      <button class="tab" data-tab="console">6. config.h &amp; Konsole</button>
+    </nav>
+    <span id="statusPill" class="status-pill">Bereit</span>
+  </header>
+
+  <div class="content">
+    <div id="warningsBox" class="warnings-box">
+      <strong>Hinweis / Plausibilitätsprüfung:</strong>
+      <ul id="warningsList"></ul>
+    </div>
+
+    <!-- TAB 1: BASIS & LIMITS -->
+    <section id="tab-basic" class="tab-panel active">
+      <div class="grid">
+        <div class="card">
+          <h2>Rad &amp; Geschwindigkeit</h2>
+          <p class="subtitle">Grunddaten des Fahrrads und erlaubte Höchstgeschwindigkeiten.</p>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="wheel_circumference">Radumfang (mm)</label>
+              <span class="macro">wheel_circumference</span>
+            </div>
+            <input type="number" id="wheel_circumference" min="500" max="3500" step="10">
+            <div class="quick-chips">
+              <span class="chip" onclick="setVal('wheel_circumference', 1600)">20" (1600)</span>
+              <span class="chip" onclick="setVal('wheel_circumference', 2070)">26" (2070)</span>
+              <span class="chip" onclick="setVal('wheel_circumference', 2170)">27.5" (2170)</span>
+              <span class="chip" onclick="setVal('wheel_circumference', 2220)">28" (2220)</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="limit">Limit mit PAS (km/h)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">limit</span>
+            </div>
+            <input type="number" id="limit" min="6" max="80">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="limit_without_pas">Limit ohne PAS / Schiebehilfe (km/h)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">limit_without_pas</span>
+            </div>
+            <input type="number" id="limit_without_pas" min="0" max="60">
+            <div class="hint">Typisch 6 km/h für legale Schiebehilfe (Pedelec).</div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="limit_with_throttle_override">Offroad-Limit (km/h)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">limit_with_throttle_override</span>
+            </div>
+            <input type="number" id="limit_with_throttle_override" min="6" max="99">
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Display &amp; Kommunikation</h2>
+          <p class="subtitle">Wähle das angeschlossene Display oder den Diagnosemodus über UART.</p>
+
+          <div class="radio-grid" id="displayGrid">
+            <div class="radio-card" data-display="none"><strong>Kein Display</strong><span>Standalone-Betrieb</span></div>
+            <div class="radio-card" data-display="kt_lcd3"><strong>KT-LCD3 / LCD5</strong><span>Standard Kunteng Display</span></div>
+            <div class="radio-card" data-display="bluosec"><strong>BluOsec App</strong><span>Bluetooth-App &amp; Live-Tuning</span></div>
+            <div class="radio-card" data-display="kingmeter"><strong>Kingmeter J-LCD</strong><span>618U/901U Protokoll</span></div>
+            <div class="radio-card" data-display="diagnostics"><strong>Diagnostics</strong><span>Serielle Debug-Ausgabe</span></div>
+          </div>
+
+          <div style="margin-top:16px;">
+            <label class="toggle-row">
+              <div class="toggle-info">
+                <strong>EEPROM beim Flashen zurücksetzen</strong>
+                <span>Setzt ein neues Magic Byte, damit geänderte Standardwerte übernommen werden.</span>
+              </div>
+              <div class="switch">
+                <input type="checkbox" id="reset_eeprom" checked>
+                <span class="slider"></span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: AKKU & STRÖME -->
+    <section id="tab-battery" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Akku-Spannung &amp; Schutz</h2>
+          <p class="subtitle">Unterspannungs- und Überspannungsschutz (ADC-Rohwerte, abhängig von Kalibrierung).</p>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="BATTERY_VOLTAGE_MIN_VALUE">Unterspannung (ADC-Wert)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">BATTERY_VOLTAGE_MIN_VALUE</span>
+            </div>
+            <input type="number" id="BATTERY_VOLTAGE_MIN_VALUE" min="20" max="250">
+            <div class="hint" id="hintUndervolt"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="BATTERY_VOLTAGE_MAX_VALUE">Überspannung / Regen-Limit (ADC-Wert)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">BATTERY_VOLTAGE_MAX_VALUE</span>
+            </div>
+            <input type="number" id="BATTERY_VOLTAGE_MAX_VALUE" min="20" max="255">
+            <div class="hint" id="hintOvervolt"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="ADC_BATTERY_VOLTAGE_K">Spannungs-Kalibrierfaktor K<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">ADC_BATTERY_VOLTAGE_K</span>
+            </div>
+            <input type="number" id="ADC_BATTERY_VOLTAGE_K" min="30" max="120">
+            <div class="hint">Typisch ~67–70 (je nach Spannungsteiler am Controller).</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Strombegrenzungen</h2>
+          <p class="subtitle">Begrenzt Batterie-, Phasen- und Rekuperationsstrom (Controller-ADC-Einheiten).</p>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="BATTERY_CURRENT_MAX_VALUE">Max. Batteriestrom<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">BATTERY_CURRENT_MAX_VALUE</span>
+            </div>
+            <input type="number" id="BATTERY_CURRENT_MAX_VALUE" min="0" max="1000">
+            <div class="hint" id="hintBattCurrent"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="PHASE_CURRENT_MAX_VALUE">Max. Phasenstrom</label>
+              <span class="macro">PHASE_CURRENT_MAX_VALUE</span>
+            </div>
+            <input type="number" id="PHASE_CURRENT_MAX_VALUE" min="0" max="1000">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="REGEN_CURRENT_MAX_VALUE">Max. Rekuperationsstrom<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">REGEN_CURRENT_MAX_VALUE</span>
+            </div>
+            <input type="number" id="REGEN_CURRENT_MAX_VALUE" min="0" max="1000">
+            <div class="hint">0 = Rekuperation deaktiviert.</div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="current_cal_a">Strom-Kalibrierung (cal a)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">current_cal_a</span>
+            </div>
+            <input type="number" id="current_cal_a" min="1" max="255">
+            <div class="hint">Umrechnungsfaktor in mA/Schritt (typisch ~46 für 6-FET, ~100 für 12-FET).</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PAS, GAS & STUFEN -->
+    <section id="tab-pas" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>PAS-Sensor &amp; Gasgriff</h2>
+          <p class="subtitle">Einstellungen für Tretlagersensor (PAS) und analogen Gasgriff.</p>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="NUMBER_OF_PAS_MAGS">Anzahl PAS-Magnete</label>
+              <span class="macro">NUMBER_OF_PAS_MAGS</span>
+            </div>
+            <input type="number" id="NUMBER_OF_PAS_MAGS" min="1" max="36">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="timeout">PAS-Timeout (Ticks)</label>
+              <span class="macro">timeout</span>
+            </div>
+            <input type="number" id="timeout" min="100" max="65535">
+            <div class="hint">Abschaltzeit nach Tretstopp (3125 ≈ 200 ms bei 64 µs/Tick).</div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="PAS_THRESHOLD">PAS-Schwelle (Rückwärts-Erkennung)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">PAS_THRESHOLD</span>
+            </div>
+            <input type="number" id="PAS_THRESHOLD" step="0.1" min="0" max="10">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="ADC_THROTTLE_MIN_VALUE">Gasgriff Min (ADC)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">ADC_THROTTLE_MIN_VALUE</span>
+            </div>
+            <input type="number" id="ADC_THROTTLE_MIN_VALUE" min="0" max="255">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="ADC_THROTTLE_MAX_VALUE">Gasgriff Max (ADC)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">ADC_THROTTLE_MAX_VALUE</span>
+            </div>
+            <input type="number" id="ADC_THROTTLE_MAX_VALUE" min="0" max="255">
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Unterstützungsstufen (Assist 1–5)</h2>
+          <p class="subtitle">Leistungsanteil in % pro Stufe (zur Laufzeit änderbar).</p>
+
+          <div class="assist-row"><label>Stufe 1</label><input type="range" min="0" max="100" data-sync="LEVEL_1"><input type="number" id="LEVEL_1" min="0" max="100"></div>
+          <div class="assist-row"><label>Stufe 2</label><input type="range" min="0" max="100" data-sync="LEVEL_2"><input type="number" id="LEVEL_2" min="0" max="100"></div>
+          <div class="assist-row"><label>Stufe 3</label><input type="range" min="0" max="100" data-sync="LEVEL_3"><input type="number" id="LEVEL_3" min="0" max="100"></div>
+          <div class="assist-row"><label>Stufe 4</label><input type="range" min="0" max="100" data-sync="LEVEL_4"><input type="number" id="LEVEL_4" min="0" max="100"></div>
+          <div class="assist-row"><label>Stufe 5</label><input type="range" min="0" max="100" data-sync="LEVEL_5"><input type="number" id="LEVEL_5" min="0" max="100"></div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+          <h2>Drehmoment-Simulation / Sensor</h2>
+          <p class="subtitle">Wird automatisch umgeschaltet, wenn „Drehmomentsensor“ in den Flags aktiv ist.</p>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="TQS_CALIB">Drehmomentsensor Kalibrierung<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">TQS_CALIB</span>
+            </div>
+            <input type="number" id="TQS_CALIB" step="1" min="0" max="50000">
+          </div>
+          <div class="field">
+            <div class="field-header">
+              <label for="RAMP_START">PAS-Rampe Start<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">RAMP_START</span>
+            </div>
+            <input type="number" id="RAMP_START" min="0" max="65535">
+          </div>
+          <div class="field">
+            <div class="field-header">
+              <label for="RAMP_END">PAS-Rampe Ende<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">RAMP_END</span>
+            </div>
+            <input type="number" id="RAMP_END" min="0" max="65535">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MOTOR, HALL & PID -->
+    <section id="tab-motor" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Motor &amp; Kommutierung</h2>
+          <p class="subtitle">Motorkonstanten, Winkelversatz und Hall-Sensor-Winkel (0–255 = 0–360°).</p>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="GEAR_RATIO">Übersetzung / Polpaare (Gear Ratio)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">GEAR_RATIO</span>
+            </div>
+            <input type="number" id="GEAR_RATIO" min="1" max="255">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="MOTOR_ROTOR_DELTA_PHASE_ANGLE_RIGHT">Motor-spezifischer Winkel<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">MOTOR_ROTOR_DELTA_PHASE_ANGLE_RIGHT</span>
+            </div>
+            <input type="number" id="MOTOR_ROTOR_DELTA_PHASE_ANGLE_RIGHT" min="0" max="255">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="CORRECTION_AT_ANGLE">Korrekturwinkel<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">CORRECTION_AT_ANGLE</span>
+            </div>
+            <input type="number" id="CORRECTION_AT_ANGLE" min="0" max="255">
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px;">
+            <strong style="font-size:0.86rem;">Hall-Sensor-Winkel</strong>
+            <button class="btn btn-secondary btn-sm" onclick="resetStandardHallAngles()">Standard 60° setzen</button>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
+            <div class="field"><label for="ANGLE_4_0">Hall 4 (0°)</label><input type="number" id="ANGLE_4_0" min="0" max="255"></div>
+            <div class="field"><label for="ANGLE_6_60">Hall 6 (60°)</label><input type="number" id="ANGLE_6_60" min="0" max="255"></div>
+            <div class="field"><label for="ANGLE_2_120">Hall 2 (120°)</label><input type="number" id="ANGLE_2_120" min="0" max="255"></div>
+            <div class="field"><label for="ANGLE_3_180">Hall 3 (180°)</label><input type="number" id="ANGLE_3_180" min="0" max="255"></div>
+            <div class="field"><label for="ANGLE_1_240">Hall 1 (240°)</label><input type="number" id="ANGLE_1_240" min="0" max="255"></div>
+            <div class="field"><label for="ANGLE_5_300">Hall 5 (300°)</label><input type="number" id="ANGLE_5_300" min="0" max="255"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>PI-Regler &amp; Morse-Offroad-Code</h2>
+          <p class="subtitle">Regelverhalten der Strom-/Drehzahlregelung sowie Bremshebel-Morse-Zeiten.</p>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="P_FACTOR">P-Faktor (Proportional)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">P_FACTOR</span>
+            </div>
+            <input type="number" id="P_FACTOR" step="0.05" min="0" max="10">
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="I_FACTOR">I-Faktor (Integral)<span class="runtime-tag">Laufzeit</span></label>
+              <span class="macro">I_FACTOR</span>
+            </div>
+            <input type="number" id="I_FACTOR" step="0.05" min="0" max="10">
+          </div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+          <div class="field">
+            <div class="field-header"><label for="MORSE_TIME_1">Morse-Zeit 1</label><span class="macro">MORSE_TIME_1</span></div>
+            <input type="number" id="MORSE_TIME_1" min="0" max="255">
+          </div>
+          <div class="field">
+            <div class="field-header"><label for="MORSE_TIME_2">Morse-Zeit 2</label><span class="macro">MORSE_TIME_2</span></div>
+            <input type="number" id="MORSE_TIME_2" min="0" max="255">
+          </div>
+          <div class="field">
+            <div class="field-header"><label for="MORSE_TIME_3">Morse-Zeit 3</label><span class="macro">MORSE_TIME_3</span></div>
+            <input type="number" id="MORSE_TIME_3" min="0" max="255">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: FAHRMODI & FLAGS -->
+    <section id="tab-flags" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Fahroptionen (ACA-Flags)</h2>
+          <p class="subtitle">Aktuelle Bitmaske: <code id="acaMaskDisplay">128</code> (alle zur Laufzeit über BluOsec änderbar)</p>
+          <div id="acaFlagsList" class="toggle-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Motor- &amp; Experimentelle Flags</h2>
+          <p class="subtitle">Aktuelle Bitmaske: <code id="acaExpMaskDisplay">128</code> – mit Vorsicht aktivieren!</p>
+          <div id="acaExpFlagsList" class="toggle-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: CONFIG.H & KONSOLE -->
+    <section id="tab-console" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Vorschau: include/config.h</h2>
+          <p class="subtitle">Wird automatisch aus deinen Einstellungen erzeugt.</p>
+          <pre id="configPreview" class="code-box"></pre>
+        </div>
+
+        <div class="card">
+          <h2>Build- &amp; Flash-Ausgabe</h2>
+          <p class="subtitle">Live-Ausgabe von <code>make</code> / <code>SDCC</code> / <code>STVP_CmdLine</code>.</p>
+          <pre id="consoleOutput" class="code-box">Noch kein Build ausgeführt.</pre>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+          <h2>Control-State-Decoder</h2>
+          <p class="subtitle">Ersetzt den alten Java „OSEC State Translator“ für <code>ui16_control_state</code> aus Diagnostics.</p>
+          <div style="display:flex; gap:8px;">
+            <input type="number" id="stateInput" class="text-input" placeholder="z.B. 1029" oninput="decodeControlState()">
+          </div>
+          <div id="stateBadges" class="badge-row"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const ACA_FLAGS = [
+  { bit: 1,     title: "Assist-Stufe beeinflusst Gasgriff", desc: "Gasgriff wird durch gewählte Unterstützungsstufe skaliert." },
+  { bit: 2,     title: "Offroad-Modus aktivieren", desc: "Erlaubt Umschaltung auf Offroad-Limit (z.B. per Morse-Code / App)." },
+  { bit: 4,     title: "Bremse deaktiviert Offroad", desc: "Ein Bremsvorgang schaltet zurück auf das Straßenlimit." },
+  { bit: 8,     title: "Digitale Rekuperation", desc: "Rekuperation über Bremsschalter statt analogem X4-Daumenbremsgriff." },
+  { bit: 16,    title: "Geschwindigkeit beeinflusst Rekuperation", desc: "Skaliert die Rekuperationsstärke geschwindigkeitsabhängig." },
+  { bit: 32,    title: "Geschwindigkeit beeinflusst Drehmomentsensor", desc: "Passt Drehmomentsensor-Unterstützung an die Geschwindigkeit an." },
+  { bit: 64,    title: "PAS invertiert (rechte Seite)", desc: "Aktivieren, wenn die PAS-Scheibe rechts montiert ist oder rückwärts zählt." },
+  { bit: 256,   title: "PI-Regler bei niedriger Regen-Geschwindigkeit umgehen", desc: "Bypass low-speed Regen PI Control." },
+  { bit: 512,   title: "Dynamische Unterstützungsstufe", desc: "Erhöht Unterstützung dynamisch bei stärkerem Pedalieren." },
+  { bit: 1024,  title: "Leistungsbasierte Regelung (Power-based)", desc: "Regelt Ziel-Leistung statt festem Strom." },
+  { bit: 2048,  title: "Drehmomentsensor aktiv", desc: "Schaltet von PAS-Rampe auf Drehmomentsensor (TQS_CALIB) um." },
+  { bit: 4096,  title: "Rotorwinkel-Korrektur aktivieren", desc: "Automatische dynamische Winkelkorrektur (vereinfachte FOC)." },
+  { bit: 8192,  title: "Externer Geschwindigkeitssensor", desc: "Nutzt externen Radsensor statt interner Hall-Sensoren." },
+  { bit: 16384, title: "Leerlauf (Idle) deaktiviert Offroad", desc: "Schaltet Offroad nach Stillstand automatisch ab." },
+];
+
+const ACA_EXP_FLAGS = [
+  { bit: 16,   title: "360°-Interpolation ab 75 ERPS", desc: "Wechselt bei höheren Drehzahlen auf 360°-Interpolation.", level: "" },
+  { bit: 256,  title: "High-Speed-Motor (20,8 kHz PWM)", desc: "Erhöht PWM-Frequenz für hochdrehende Motoren.", level: "" },
+  { bit: 2,    title: "Motor Anti-Jitter (bei 60°-Interpolation)", desc: "Reduziert unruhigen Lauf bei 60°-Interpolation.", level: "warn" },
+  { bit: 4,    title: "Interpolation komplett deaktivieren", desc: "Nur zu Diagnosezwecken – rauerer Motorlauf.", level: "warn" },
+  { bit: 8,    title: "60°-Interpolation deaktivieren", desc: "Überspringt die 60°-Interpolationsstufe.", level: "warn" },
+  { bit: 1024, title: "PWM aus beim Rollen (Coast)", desc: "Experimentell: Schaltet PWM im Freilauf komplett ab.", level: "danger" },
+  { bit: 1,    title: "DC Static Zero (Testmodus)", desc: "Nur für Entwicklung/Test! Motor dreht nicht normal.", level: "danger" },
+];
+
+const NUMERIC_FIELDS = [
+  "NUMBER_OF_PAS_MAGS","limit","timeout","wheel_circumference","limit_without_pas",
+  "ADC_THROTTLE_MIN_VALUE","ADC_THROTTLE_MAX_VALUE","BATTERY_VOLTAGE_MIN_VALUE",
+  "BATTERY_VOLTAGE_MAX_VALUE","ADC_BATTERY_VOLTAGE_K","BATTERY_CURRENT_MAX_VALUE",
+  "PHASE_CURRENT_MAX_VALUE","REGEN_CURRENT_MAX_VALUE","current_cal_a",
+  "MOTOR_ROTOR_DELTA_PHASE_ANGLE_RIGHT","CORRECTION_AT_ANGLE",
+  "ANGLE_4_0","ANGLE_6_60","ANGLE_2_120","ANGLE_3_180","ANGLE_1_240","ANGLE_5_300",
+  "LEVEL_1","LEVEL_2","LEVEL_3","LEVEL_4","LEVEL_5",
+  "MORSE_TIME_1","MORSE_TIME_2","MORSE_TIME_3",
+  "RAMP_START","RAMP_END","P_FACTOR","I_FACTOR","GEAR_RATIO",
+  "PAS_THRESHOLD","limit_with_throttle_override","TQS_CALIB"
+];
+
+let state = { config: {}, profiles: { proven: [], experimental: [] }, activeProfile: null };
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+function setStatus(text, type = "") {
+  const el = document.getElementById("statusPill");
+  el.textContent = text;
+  el.className = "status-pill " + type;
+}
+
+function setVal(id, val) {
+  document.getElementById(id).value = val;
+  onFormChange();
+}
+
+function resetStandardHallAngles() {
+  const std = { ANGLE_4_0: 0, ANGLE_6_60: 42, ANGLE_2_120: 85, ANGLE_3_180: 127, ANGLE_1_240: 170, ANGLE_5_300: 212 };
+  for (const [k, v] of Object.entries(std)) document.getElementById(k).value = v;
+  onFormChange();
+  showToast("Standard-Hallwinkel (60°-Abstand) gesetzt.");
+}
+
+function renderFlagLists() {
+  const acaContainer = document.getElementById("acaFlagsList");
+  acaContainer.innerHTML = ACA_FLAGS.map(f => `
+    <label class="toggle-row">
+      <div class="toggle-info"><strong>${f.title}</strong><span>${f.desc} (Bit ${f.bit})</span></div>
+      <div class="switch"><input type="checkbox" data-aca="${f.bit}"><span class="slider"></span></div>
+    </label>`).join("");
+
+  const expContainer = document.getElementById("acaExpFlagsList");
+  expContainer.innerHTML = ACA_EXP_FLAGS.map(f => `
+    <label class="toggle-row ${f.level}">
+      <div class="toggle-info"><strong>${f.title}</strong><span>${f.desc} (Bit ${f.bit})</span></div>
+      <div class="switch"><input type="checkbox" data-aca-exp="${f.bit}"><span class="slider"></span></div>
+    </label>`).join("");
+
+  document.querySelectorAll("input[data-aca], input[data-aca-exp]").forEach(cb => {
+    cb.addEventListener("change", (e) => {
+      if (e.target.dataset.aca === "2048") applyTorqueSensorDependency(true);
+      onFormChange();
+    });
+  });
+}
+
+function applyTorqueSensorDependency(resetValues) {
+  const tqCb = document.querySelector('input[data-aca="2048"]');
+  const isTq = tqCb && tqCb.checked;
+  const rampStart = document.getElementById("RAMP_START");
+  const rampEnd = document.getElementById("RAMP_END");
+  const tqsCalib = document.getElementById("TQS_CALIB");
+
+  if (isTq) {
+    rampStart.value = 0; rampStart.disabled = true;
+    rampEnd.value = 0; rampEnd.disabled = true;
+    tqsCalib.disabled = false;
+    if (resetValues && parseFloat(tqsCalib.value) === 0) tqsCalib.value = 1000.0;
+  } else {
+    tqsCalib.value = 0.0; tqsCalib.disabled = true;
+    rampStart.disabled = false; rampEnd.disabled = false;
+    if (resetValues) {
+      if (parseInt(rampStart.value) === 0) rampStart.value = 64000;
+      if (parseInt(rampEnd.value) === 0) rampEnd.value = 1500;
+    }
+  }
+}
+
+function collectConfig() {
+  const cfg = {};
+  NUMERIC_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    cfg[id] = el ? el.value : 0;
+  });
+
+  let aca = 128;
+  document.querySelectorAll("input[data-aca]").forEach(cb => {
+    if (cb.checked) aca |= parseInt(cb.dataset.aca, 10);
+  });
+  cfg.ACA = aca;
+
+  let acaExp = 128;
+  document.querySelectorAll("input[data-aca-exp]").forEach(cb => {
+    if (cb.checked) acaExp |= parseInt(cb.dataset.acaExp, 10);
+  });
+  cfg.ACA_EXPERIMENTAL = acaExp;
+
+  const selDisplay = document.querySelector(".radio-card.selected");
+  cfg.display_type = selDisplay ? selDisplay.dataset.display : "none";
+  cfg.reset_eeprom = document.getElementById("reset_eeprom").checked;
+  return cfg;
+}
+
+function applyConfigToForm(cfg) {
+  NUMERIC_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && cfg[id] !== undefined) el.value = cfg[id];
+  });
+
+  document.querySelectorAll("input[data-sync]").forEach(slider => {
+    const target = document.getElementById(slider.dataset.sync);
+    if (target) slider.value = target.value;
+  });
+
+  const aca = parseInt(cfg.ACA || 128, 10);
+  document.querySelectorAll("input[data-aca]").forEach(cb => {
+    cb.checked = (aca & parseInt(cb.dataset.aca, 10)) > 0;
+  });
+
+  const acaExp = parseInt(cfg.ACA_EXPERIMENTAL || 128, 10);
+  document.querySelectorAll("input[data-aca-exp]").forEach(cb => {
+    cb.checked = (acaExp & parseInt(cb.dataset.acaExp, 10)) > 0;
+  });
+
+  const disp = cfg.display_type || "none";
+  document.querySelectorAll(".radio-card").forEach(c => {
+    c.classList.toggle("selected", c.dataset.display === disp);
+  });
+  document.getElementById("reset_eeprom").checked = cfg.reset_eeprom !== false;
+
+  applyTorqueSensorDependency(false);
+  onFormChange();
+}
+
+function updateHintsAndValidation(cfg) {
+  const k = parseFloat(cfg.ADC_BATTERY_VOLTAGE_K) || 67;
+  const vMin = ((parseFloat(cfg.BATTERY_VOLTAGE_MIN_VALUE) || 0) * k / 256).toFixed(1);
+  const vMax = ((parseFloat(cfg.BATTERY_VOLTAGE_MAX_VALUE) || 0) * k / 256).toFixed(1);
+  document.getElementById("hintUndervolt").textContent = `≈ ${vMin} V (Schätzung anhand Kalibrierfaktor K=${k})`;
+  document.getElementById("hintOvervolt").textContent = `≈ ${vMax} V (Schätzung anhand Kalibrierfaktor K=${k})`;
+
+  const calA = parseFloat(cfg.current_cal_a) || 46;
+  const maxA = ((parseFloat(cfg.BATTERY_CURRENT_MAX_VALUE) || 0) * calA / 1000).toFixed(1);
+  document.getElementById("hintBattCurrent").textContent = `≈ ${maxA} A (bei cal_a=${calA} mA/Schritt)`;
+
+  document.getElementById("acaMaskDisplay").textContent = cfg.ACA;
+  document.getElementById("acaExpMaskDisplay").textContent = cfg.ACA_EXPERIMENTAL;
+
+  const warnings = [];
+  if (Number(cfg.BATTERY_VOLTAGE_MIN_VALUE) >= Number(cfg.BATTERY_VOLTAGE_MAX_VALUE)) {
+    warnings.push("Unterspannung muss kleiner als Überspannung sein!");
+  }
+  if (Number(cfg.ADC_THROTTLE_MIN_VALUE) >= Number(cfg.ADC_THROTTLE_MAX_VALUE)) {
+    warnings.push("Gasgriff Min muss kleiner als Gasgriff Max sein!");
+  }
+  if ((cfg.ACA_EXPERIMENTAL & 1) > 0) {
+    warnings.push("Experimentelles Flag 'DC Static Zero' ist aktiv – Motor wird im normalen Betrieb nicht drehen!");
+  }
+  if (Number(cfg.limit) > 25) {
+    warnings.push(`Geschwindigkeitslimit liegt bei ${cfg.limit} km/h (über 25 km/h nicht für öffentliche Straßen als Pedelec zugelassen).`);
+  }
+
+  const box = document.getElementById("warningsBox");
+  const list = document.getElementById("warningsList");
+  if (warnings.length) {
+    list.innerHTML = warnings.map(w => `<li>${w}</li>`).join("");
+    box.style.display = "block";
+  } else {
+    box.style.display = "none";
+  }
+}
+
+let previewTimer = null;
+function onFormChange() {
+  const cfg = collectConfig();
+  updateHintsAndValidation(cfg);
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const res = await fetch("/api/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ config: cfg }),
+    });
+    const data = await res.json();
+    document.getElementById("configPreview").textContent = data.config_h;
+  }, 150);
+}
+
+function renderProfiles() {
+  const q = document.getElementById("profileSearch").value.toLowerCase();
+  const renderList = (elId, items, group) => {
+    const el = document.getElementById(elId);
+    const filtered = items.filter(n => n.toLowerCase().includes(q));
+    el.innerHTML = filtered.map(name => `
+      <button class="profile-item ${state.activeProfile === group + '/' + name ? 'active' : ''}"
+        onclick="loadProfile('${group}', '${name.replace(/'/g, "\\'")}')">${name}</button>
+    `).join("") || '<div style="font-size:0.76rem;color:var(--muted);padding:4px;">Keine Treffer</div>';
+  };
+  renderList("provenList", state.profiles.proven, "proven");
+  renderList("experimentalList", state.profiles.experimental, "experimental");
+}
+
+async function loadCurrentConfig() {
+  const res = await fetch("/api/config");
+  const data = await res.json();
+  state.profiles = data.profiles;
+  state.activeProfile = null;
+  renderProfiles();
+  applyConfigToForm(data.config);
+  setStatus("include/config.h geladen", "ok");
+}
+
+async function loadProfile(group, name) {
+  const res = await fetch(`/api/profile?group=${encodeURIComponent(group)}&name=${encodeURIComponent(name)}`);
+  const data = await res.json();
+  if (data.error) { showToast("Fehler: " + data.error); return; }
+  state.activeProfile = `${group}/${name}`;
+  renderProfiles();
+  applyConfigToForm(data.config);
+  setStatus(`Profil geladen: ${name}`, "ok");
+  showToast(`Profil "${name}" geladen`);
+}
+
+async function saveConfig() {
+  const cfg = collectConfig();
+  const profileName = document.getElementById("profileName").value.trim();
+  const res = await fetch("/api/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ config: cfg, profile_name: profileName }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    state.profiles = data.profiles;
+    renderProfiles();
+    document.getElementById("configPreview").textContent = data.config_h;
+    setStatus("config.h gespeichert", "ok");
+    showToast(data.saved_profile ? `config.h & Profil "${data.saved_profile}" gespeichert!` : "include/config.h gespeichert!");
+  }
+}
+
+async function buildFirmware() {
+  const btn = document.getElementById("btnBuild");
+  btn.disabled = true;
+  setStatus("Kompiliere...", "");
+  document.getElementById("consoleOutput").textContent = "Speichere config.h und starte make...\n";
+  switchTab("console");
+
+  const res = await fetch("/api/build", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ save_first: true, config: collectConfig() }),
+  });
+  const data = await res.json();
+  btn.disabled = false;
+
+  const out = [data.stdout, data.stderr].filter(Boolean).join("\n--- STDERR ---\n");
+  document.getElementById("consoleOutput").textContent = out || "(keine Ausgabe)";
+  if (data.ok) {
+    setStatus(`Build OK (${(data.hex_size / 1024).toFixed(1)} KB HEX)`, "ok");
+    showToast("Firmware erfolgreich kompiliert!");
+  } else {
+    setStatus("Build fehlgeschlagen", "err");
+    showToast("Build fehlgeschlagen – siehe Konsole.");
+  }
+}
+
+async function flashFirmware() {
+  if (!confirm("Firmware (build/firmware.hex) jetzt per ST-LINK auf den Controller flashen?")) return;
+  const btn = document.getElementById("btnFlash");
+  btn.disabled = true;
+  setStatus("Flashe...", "");
+  switchTab("console");
+  document.getElementById("consoleOutput").textContent = "Starte Flash-Vorgang (make flash)...\n";
+
+  const res = await fetch("/api/flash", { method: "POST" });
+  const data = await res.json();
+  btn.disabled = false;
+  document.getElementById("consoleOutput").textContent = [data.stdout, data.stderr].filter(Boolean).join("\n--- STDERR ---\n");
+  if (data.ok) {
+    setStatus("Erfolgreich geflasht", "ok");
+    showToast("Controller erfolgreich geflasht!");
+  } else {
+    setStatus("Flash fehlgeschlagen", "err");
+    showToast("Flash fehlgeschlagen – ST-LINK prüfen.");
+  }
+}
+
+async function unlockController() {
+  if (!confirm("ACHTUNG: Bei einem neuen Controller wird die Original-Firmware unwiderruflich gelöscht!\n\nOption Bytes jetzt schreiben?")) return;
+  switchTab("console");
+  setStatus("Entsperre...", "");
+  const res = await fetch("/api/unlock", { method: "POST" });
+  const data = await res.json();
+  document.getElementById("consoleOutput").textContent = [data.stdout, data.stderr].filter(Boolean).join("\n--- STDERR ---\n");
+  setStatus(data.ok ? "Option Bytes geschrieben" : "Fehler beim Entsperren", data.ok ? "ok" : "err");
+}
+
+function decodeControlState() {
+  const val = parseInt(document.getElementById("stateInput").value, 10);
+  const box = document.getElementById("stateBadges");
+  if (isNaN(val)) { box.innerHTML = ""; return; }
+
+  const bits = [
+    [1, "Bremse / Stopp aktiv (Bit 0)"],
+    [2, "PAS / Gas aktiv (Bit 1)"],
+    [4, "Speed-Limit / Rampe (Bit 2)"],
+    [8, "Stromregelung aktiv (Bit 3)"],
+    [16, "Regen / Schubabschaltung (Bit 4)"],
+    [32, "Throttle Override (Bit 5)"],
+    [64, "Walk Assist / Schiebehilfe (Bit 6)"],
+    [128, "Power-Limit aktiv (Bit 7)"],
+    [256, "PI-Regler aktiv (Bit 8)"],
+    [512, "Soft-Start / Rampenbegrenzung (Bit 9)"],
+    [1024, "Max-ERPS Override (Bit 10)"],
+    [2048, "Unterspannungs-Override (Bit 11)"],
+    [4096, "Überspannungs-Override (Bit 12)"],
+  ];
+  const active = bits.filter(([b]) => (val & b) > 0).map(([, label]) => `<span class="badge">${label}</span>`);
+  box.innerHTML = active.length ? active.join("") : '<span style="font-size:0.8rem;color:var(--muted);">Keine Bits gesetzt (0 = Idle).</span>';
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+}
+
+// Init event listeners
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+document.querySelectorAll(".radio-card").forEach(c => c.addEventListener("click", () => {
+  document.querySelectorAll(".radio-card").forEach(x => x.classList.remove("selected"));
+  c.classList.add("selected");
+  onFormChange();
+}));
+document.querySelectorAll("input[data-sync]").forEach(slider => {
+  const num = document.getElementById(slider.dataset.sync);
+  slider.addEventListener("input", () => { num.value = slider.value; onFormChange(); });
+  num.addEventListener("input", () => { slider.value = num.value; onFormChange(); });
+});
+NUMERIC_FIELDS.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("input", onFormChange);
+});
+document.getElementById("reset_eeprom").addEventListener("change", onFormChange);
+document.getElementById("profileSearch").addEventListener("input", renderProfiles);
+
+renderFlagLists();
+loadCurrentConfig();
+</script>
+</body>
+</html>
