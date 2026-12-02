@@ -38,7 +38,7 @@
 //uint16_t ui16_LPF_angle_adjust_temp = 0;
 
 uint16_t ui16_log1 = 0;
-uint8_t ui8_slowloop_flag = 0;
+volatile uint8_t ui8_slowloop_flag = 0;
 uint8_t ui8_veryslowloop_counter = 0;
 uint8_t ui8_ultraslowloop_counter = 0;
 uint16_t ui16_log2 = 0;

@@ -14,14 +14,14 @@
 #include "interrupts.h"
 #include "ACAcontrollerState.h"
 
-static uint8_t ui8_uarx_buffer[UART_RINGBUFFER_SIZE];
+static volatile uint8_t ui8_uarx_buffer[UART_RINGBUFFER_SIZE];
 static uint8_t ui8_uatx_buffer[UART_RINGBUFFER_SIZE];
-static uint8_t ui8_rx_fillpointer = 0;
+static volatile uint8_t ui8_rx_fillpointer = 0;
 static uint8_t ui8_tx_fillpointer = 0;
 static uint8_t ui8_rx_digestpointer = 0;
 static uint8_t ui8_tx_digestpointer = 0;
 
-static uint8_t ui8_rx_packet_start_pos = 0;
+static volatile uint8_t ui8_rx_packet_start_pos = 0;
 
 void uart_put_buffered(uint8_t c) {
     ui8_uatx_buffer[ui8_tx_fillpointer++] = c;

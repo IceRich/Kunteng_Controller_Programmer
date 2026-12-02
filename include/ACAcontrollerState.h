@@ -58,7 +58,7 @@ extern uint8_t ui8_possible_motor_state;
 extern uint8_t ui8_dynamic_motor_state;
 extern uint8_t ui8_BatteryVoltage;
 extern uint8_t ui8_battery_voltage_nominal;
-extern uint16_t ui16_motor_speed_erps;
+extern volatile uint16_t ui16_motor_speed_erps;
 extern uint16_t ui16_virtual_erps_speed;
 extern uint32_t ui32_erps_filtered; //filtered value of erps
 extern uint16_t ui16_BatteryCurrent;
@@ -92,10 +92,10 @@ extern uint16_t ui16_speed_kph_to_erps_ratio;
 extern uint32_t ui32_speed_sensor_rpks; //speed sensor rounds per 1000 sec
 extern uint32_t ui32_speed_sensor_rpks_accumulated;
 
-extern uint16_t ui16_time_ticks_for_uart_timeout;
-extern uint16_t ui16_time_ticks_for_speed_calculation;
+extern volatile uint16_t ui16_time_ticks_for_uart_timeout;
+extern volatile uint16_t ui16_time_ticks_for_speed_calculation;
 extern uint16_t ui16_time_ticks_between_speed_interrupt; //Counter for bike speed
-extern uint8_t ui8_SPEED_Flag; //Flag for PAS Interrupt detected
+extern volatile uint8_t ui8_SPEED_Flag; //Flag for PAS Interrupt detected
 extern uint16_t ui16_time_ticks_between_speed_interrupt; //Speed duration of one wheel revolution (tics * 64us)
 extern uint8_t ui8_offroad_counter;
 extern uint16_t ui16_idle_counter;
@@ -113,9 +113,9 @@ extern uint16_t ui16_time_ticks_between_pas_interrupt_smoothed; // for filtering
 extern float flt_current_PAS_fraction;
 extern uint16_t ui16_time_ticks_between_pas_interrupt;
 extern uint16_t ui16_PAS_High;
-extern uint16_t ui16_time_ticks_for_pas_calculation; //Counter for cadence
+extern volatile uint16_t ui16_time_ticks_for_pas_calculation; //Counter for cadence
 extern uint16_t ui16_PAS_High_Counter;
-extern uint8_t ui8_PAS_Flag; //flag for PAS interrupt
+extern volatile uint8_t ui8_PAS_Flag; //flag for PAS interrupt
 extern uint8_t ui8_PAS_update_call_when_inactive_counter;
 
 

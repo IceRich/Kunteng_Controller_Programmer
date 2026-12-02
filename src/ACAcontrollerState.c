@@ -90,7 +90,7 @@ uint8_t ui8_possible_motor_state = 0;
 uint8_t ui8_dynamic_motor_state = 0;
 uint8_t ui8_BatteryVoltage = 0; //Battery Voltage read from ADC
 uint8_t ui8_battery_voltage_nominal =0;
-uint16_t ui16_motor_speed_erps = 0;
+volatile uint16_t ui16_motor_speed_erps = 0;
 uint32_t ui32_erps_filtered = 0; //filtered value of erps
 uint16_t ui16_virtual_erps_speed = 0;
 uint16_t ui16_BatteryCurrent = 0; //Battery Current read from ADC8
@@ -118,9 +118,9 @@ uint16_t ui16_speed_kph_to_erps_ratio = 0;
 uint32_t ui32_speed_sensor_rpks; //speed sensor rounds per 1000 sec
 uint32_t ui32_speed_sensor_rpks_accumulated = 0;
 uint16_t ui16_time_ticks_between_speed_interrupt = 64000L; //speed in timetics
-uint16_t ui16_time_ticks_for_speed_calculation = 0; //time tics for speed measurement
-uint16_t ui16_time_ticks_for_uart_timeout = 0;
-uint8_t ui8_SPEED_Flag = 0; //flag for SPEED interrupt
+volatile uint16_t ui16_time_ticks_for_speed_calculation = 0; //time tics for speed measurement
+volatile uint16_t ui16_time_ticks_for_uart_timeout = 0;
+volatile uint8_t ui8_SPEED_Flag = 0; //flag for SPEED interrupt
 uint8_t ui8_offroad_counter = 0; //counter for offroad switching procedure
 uint16_t ui16_idle_counter = 0;
 uint16_t ui16_no_pass_counter = 3000;
@@ -134,12 +134,12 @@ uint16_t ui16_torque[NUMBER_OF_PAS_MAGS]; //array for torque values of one crank
 uint8_t ui8_torque_index = 0; //counter for torque array
 
 uint16_t ui16_time_ticks_between_pas_interrupt_smoothed = 0;
-uint16_t ui16_time_ticks_for_pas_calculation = 0; //time tics for cadence measurement
+volatile uint16_t ui16_time_ticks_for_pas_calculation = 0; //time tics for cadence measurement
 uint16_t ui16_PAS_High_Counter = 1; //time tics for direction detection
 uint16_t ui16_time_ticks_between_pas_interrupt = 64000L; //cadence in timetics
 uint16_t ui16_PAS_High = 1; //number of High readings on PAS
 uint8_t ui8_PAS_update_call_when_inactive_counter = 50; //increased when no pas change is detected (50Hz)
-uint8_t ui8_PAS_Flag = 0;
+volatile uint8_t ui8_PAS_Flag = 0;
 
 uint8_t light_stat = 0;
 uint8_t walk_stat = 0;
