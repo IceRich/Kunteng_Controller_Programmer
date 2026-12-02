@@ -130,7 +130,7 @@ int main(void) {
 		ui16_torque[a] = 0;
 	}
 #ifdef DIAGNOSTICS
-	printf("System initialized\r\n");
+	uart_print_str("System initialized\r\n");
 #endif
 	while (1) {
 
@@ -182,8 +182,18 @@ int main(void) {
 				}
 
 #ifdef DIAGNOSTICS
-				//uint32_torquesensorCalibration=80;
-				printf("%u,%u, %u, %u, %u, %u\r\n", ui16_control_state, (uint16_t) uint32_current_target, PAS_is_active, ui16_BatteryCurrent, ui16_sum_torque, (uint16_t)uint32_torquesensorCalibration);
+				uart_print_u16(ui16_control_state);
+				uart_print_str(",");
+				uart_print_u16((uint16_t) uint32_current_target);
+				uart_print_str(", ");
+				uart_print_u16(PAS_is_active);
+				uart_print_str(", ");
+				uart_print_u16(ui16_BatteryCurrent);
+				uart_print_str(", ");
+				uart_print_u16(ui16_sum_torque);
+				uart_print_str(", ");
+				uart_print_u16((uint16_t) uint32_torquesensorCalibration);
+				uart_print_str("\r\n");
 
 				//printf("erps %d, motorstate %d, cyclecountertotal %d\r\n", ui16_motor_speed_erps, ui8_possible_motor_state|ui8_dynamic_motor_state, ui16_PWM_cycles_counter_total);
 

@@ -168,3 +168,25 @@ int getchar(void)
 
     return (c);
 }
+
+void uart_print_str(const char *s) {
+    while (*s) {
+        putchar(*s++);
+    }
+}
+
+void uart_print_u16(uint16_t val) {
+    char buf[5];
+    uint8_t i = 0;
+    if (val == 0) {
+        putchar('0');
+        return;
+    }
+    while (val > 0) {
+        buf[i++] = (char) ('0' + (val % 10));
+        val /= 10;
+    }
+    while (i > 0) {
+        putchar(buf[--i]);
+    }
+}

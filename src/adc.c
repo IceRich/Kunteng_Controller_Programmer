@@ -14,6 +14,7 @@
 #include "adc.h"
 //#include "update_setpoint.h" // FIXME, not needed any more?
 #include "timers.h"
+#include "uart.h"
 #include "ACAcontrollerState.h"
 
 void adc_init(void) {
@@ -84,7 +85,9 @@ void adc_init(void) {
     
     
 #ifdef DIAGNOSTICS
-    printf("ui16_current_cal_b = %d\r\n", ui16_current_cal_b);
+    uart_print_str("ui16_current_cal_b = ");
+    uart_print_u16(ui16_current_cal_b);
+    uart_print_str("\r\n");
 #endif
     //ui8_motor_total_current_offset = ui16_motor_total_current_offset_10b >> 2;
 }

@@ -24,5 +24,7 @@ void uart_fill_rx_packet_buffer(uint8_t *buffer, uint8_t bufferSize, uint8_t *bu
 
 void uart_init (void);
 void putbyte(uint8_t c);
+void uart_print_str(const char *s);
+void uart_print_u16(uint16_t val);
 
 #endif /* _UART_H */
