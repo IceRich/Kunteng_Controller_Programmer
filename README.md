@@ -16,9 +16,10 @@ python configurator.py
 *(Unter Windows genügt auch ein Doppelklick auf `Start_Configurator.bat`.)*
 
 Der Browser öffnet automatisch `http://127.0.0.1:8765`:
-- Bestehende Profile aus `configs/proven/` und `configs/experimental/` laden oder eigene Profile speichern
-- Alle Parameter übersichtlich in 6 Kategorien bearbeiten (inkl. Plausibilitätsprüfung & Live-Vorschau von `include/config.h`)
-- **Direkt aus der UI kompilieren (`make`), flashen (`make flash`) und `ui16_control_state`-Werte dekodieren**
+- Bestehende Profile aus `configs/proven/` und `configs/experimental/` laden, vergleichen (**Profil-Diff**) oder als eigenes Profil speichern
+- Alle Parameter übersichtlich in Kategorien bearbeiten (inkl. Plausibilitätsprüfung & Live-Vorschau von `include/config.h`)
+- **Direkt aus der UI kompilieren (`make`) inkl. STM8S105-Flash-Auslastung (32 KB), flashen (`make flash`) und `ui16_control_state` dekodieren**
+- **Live-Diagnostics-Monitor** (Web Serial API in Chrome/Edge, 9600 Baud) für Live-Werte direkt im Browser
 
 ---
 
@@ -51,7 +52,7 @@ make clean    # Entfernt build/
 ├── scripts/              # Batch-Skripte, optionbytes.hex, factory_defaults.bin
 ├── docs/                 # Hardware-Doku & Windows-Toolchain-Anleitung
 ├── test/                 # PC-Testprogramme & Wavetable-Tests
-├── tools/                # OpenOCD-Skripte, udev-Regeln, Legacy JavaConfigurator
+├── tools/                # OpenOCD-Skripte, udev-Regeln, SPWM-Lookup-Tabelle
 └── Makefile              # Einheitliches Cross-Platform-Makefile (baut in build/)
 ```
 

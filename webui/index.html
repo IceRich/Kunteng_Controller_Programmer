@@ -314,6 +314,30 @@
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
+  /* Flash bar, Diff table & Diagnostics Monitor */
+  .flash-meter { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .flash-meter-head { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 6px; }
+  .flash-bar-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .flash-bar-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.3s, background 0.3s; }
+  .flash-bar-fill.warn { background: var(--warn); }
+  .flash-bar-fill.danger { background: var(--danger); }
+
+  .select-input {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 10px; border-radius: 7px; font-size: 0.86rem; width: 100%;
+  }
+  table.diff-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 12px; }
+  table.diff-table th, table.diff-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.diff-table th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  table.diff-table tr.changed { background: rgba(56, 189, 248, 0.08); }
+  .val-a { color: #fca5a5; font-family: monospace; }
+  .val-b { color: #86efac; font-family: monospace; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin: 14px 0; }
+  .kpi-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .kpi-card .kpi-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+  .kpi-card .kpi-val { font-size: 1.25rem; font-weight: 700; color: var(--accent); margin-top: 2px; font-family: monospace; }
+
   @media (max-width: 820px) {
     body { flex-direction: column; }
     .sidebar { width: 100%; height: auto; position: static; }
@@ -360,6 +384,8 @@
       <button class="tab" data-tab="motor">4. Motor, Hall &amp; PID</button>
       <button class="tab" data-tab="flags">5. Fahrmodi &amp; Flags</button>
       <button class="tab" data-tab="console">6. config.h &amp; Konsole</button>
+      <button class="tab" data-tab="diff">7. Profil-Vergleich</button>
+      <button class="tab" data-tab="serial">8. Live-Monitor</button>
     </nav>
     <span id="statusPill" class="status-pill">Bereit</span>
   </header>
@@ -721,6 +747,13 @@
         <div class="card">
           <h2>Build- &amp; Flash-Ausgabe</h2>
           <p class="subtitle">Live-Ausgabe von <code>make</code> / <code>SDCC</code> / <code>STVP_CmdLine</code>.</p>
+          <div class="flash-meter">
+            <div class="flash-meter-head">
+              <span>STM8S105 Flash-Auslastung (32 KB)</span>
+              <strong id="flashText">–</strong>
+            </div>
+            <div class="flash-bar-track"><div id="flashBar" class="flash-bar-fill"></div></div>
+          </div>
           <pre id="consoleOutput" class="code-box">Noch kein Build ausgeführt.</pre>
 
           <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
@@ -731,6 +764,72 @@
           </div>
           <div id="stateBadges" class="badge-row"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: PROFIL-VERGLEICH (DIFF) -->
+    <section id="tab-diff" class="tab-panel">
+      <div class="card">
+        <h2>Profil-Vergleich (Diff)</h2>
+        <p class="subtitle">Vergleiche zwei Profile (oder deine aktuellen Einstellungen gegen ein Profil), um alle Unterschiede auf einen Blick zu sehen.</p>
+        <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:10px; align-items:end;">
+          <div>
+            <label style="font-size:0.78rem; color:var(--muted);">Profil A (Basis)</label>
+            <select id="diffSelectA" class="select-input" onchange="runProfileDiff()"></select>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--muted);">Profil B (Vergleich)</label>
+            <select id="diffSelectB" class="select-input" onchange="runProfileDiff()"></select>
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; padding-bottom:8px; cursor:pointer;">
+            <input type="checkbox" id="diffShowAll" onchange="runProfileDiff()"> Alle anzeigen
+          </label>
+        </div>
+        <div id="diffSummary" style="margin-top:12px; font-size:0.82rem; color:var(--muted);"></div>
+        <div style="overflow-x:auto;">
+          <table class="diff-table">
+            <thead><tr><th>Parameter</th><th>Profil A</th><th>Profil B</th></tr></thead>
+            <tbody id="diffTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: SERIELLER DIAGNOSTICS-MONITOR -->
+    <section id="tab-serial" class="tab-panel">
+      <div class="card">
+        <h2>Serieller Diagnostics-Monitor (Live)</h2>
+        <p class="subtitle">Verbindet sich direkt im Browser (Chrome/Edge via Web Serial API) mit dem USB-UART-Adapter, wenn <code>DIAGNOSTICS</code> in der Firmware aktiv ist.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="serialBaud" class="select-input" style="width:140px;">
+            <option value="9600" selected>9600 Baud</option>
+            <option value="19200">19200 Baud</option>
+            <option value="38400">38400 Baud</option>
+            <option value="115200">115200 Baud</option>
+          </select>
+          <button class="btn btn-primary" id="btnSerialConnect" onclick="toggleSerial()">Verbinden (COM-Port)</button>
+          <button class="btn btn-secondary btn-sm" onclick="clearSerialLog()">Log leeren</button>
+          <span id="serialStatus" class="status-pill">Getrennt</span>
+        </div>
+        <div id="serialUnsupported" style="display:none; margin-top:10px; color:#fde68a; font-size:0.84rem;">
+          Hinweis: Dein Browser unterstützt die Web Serial API nicht. Bitte öffne diese Seite in Google Chrome oder Microsoft Edge.
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Control State</div><div class="kpi-val" id="kpiState">–</div></div>
+          <div class="kpi-card"><div class="kpi-label">Zielstrom (Target)</div><div class="kpi-val" id="kpiTarget">–</div></div>
+          <div class="kpi-card"><div class="kpi-label">PAS Aktiv</div><div class="kpi-val" id="kpiPas">–</div></div>
+          <div class="kpi-card"><div class="kpi-label">Batteriestrom (ADC)</div><div class="kpi-val" id="kpiCurrent">–</div></div>
+          <div class="kpi-card"><div class="kpi-label">Sum Torque</div><div class="kpi-val" id="kpiTorque">–</div></div>
+          <div class="kpi-card"><div class="kpi-label">TQ Calib</div><div class="kpi-val" id="kpiCalib">–</div></div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Aktive Control-State-Bits (Live):</div>
+          <div id="liveStateBadges" class="badge-row"></div>
+        </div>
+
+        <pre id="serialLog" class="code-box" style="max-height:280px;">Warte auf serielle Verbindung...</pre>
       </div>
     </section>
   </div>
@@ -981,6 +1080,8 @@ async function loadCurrentConfig() {
   state.profiles = data.profiles;
   state.activeProfile = null;
   renderProfiles();
+  populateDiffSelectors();
+  updateFlashMeter(data.flash);
   applyConfigToForm(data.config);
   setStatus("include/config.h geladen", "ok");
 }
@@ -1031,8 +1132,9 @@ async function buildFirmware() {
 
   const out = [data.stdout, data.stderr].filter(Boolean).join("\n--- STDERR ---\n");
   document.getElementById("consoleOutput").textContent = out || "(keine Ausgabe)";
+  updateFlashMeter(data);
   if (data.ok) {
-    setStatus(`Build OK (${(data.hex_size / 1024).toFixed(1)} KB HEX)`, "ok");
+    setStatus(`Build OK (${(data.flash_bytes / 1024).toFixed(1)} KB / 32 KB Flash)`, "ok");
     showToast("Firmware erfolgreich kompiliert!");
   } else {
     setStatus("Build fehlgeschlagen", "err");
@@ -1071,9 +1173,8 @@ async function unlockController() {
   setStatus(data.ok ? "Option Bytes geschrieben" : "Fehler beim Entsperren", data.ok ? "ok" : "err");
 }
 
-function decodeControlState() {
-  const val = parseInt(document.getElementById("stateInput").value, 10);
-  const box = document.getElementById("stateBadges");
+function renderControlStateBadges(val, containerId) {
+  const box = document.getElementById(containerId);
   if (isNaN(val)) { box.innerHTML = ""; return; }
 
   const bits = [
@@ -1095,9 +1196,161 @@ function decodeControlState() {
   box.innerHTML = active.length ? active.join("") : '<span style="font-size:0.8rem;color:var(--muted);">Keine Bits gesetzt (0 = Idle).</span>';
 }
 
+function decodeControlState() {
+  const val = parseInt(document.getElementById("stateInput").value, 10);
+  renderControlStateBadges(val, "stateBadges");
+}
+
+function updateFlashMeter(info) {
+  const textEl = document.getElementById("flashText");
+  const barEl = document.getElementById("flashBar");
+  if (!info || !info.flash_bytes) {
+    textEl.textContent = "Noch kein Build vorhanden";
+    barEl.style.width = "0%";
+    barEl.className = "flash-bar-fill";
+    return;
+  }
+  const kb = (info.flash_bytes / 1024).toFixed(2);
+  const pct = Math.min(100, info.flash_percent);
+  textEl.textContent = `${info.flash_bytes.toLocaleString("de-DE")} B (${kb} KB / 32 KB – ${info.flash_percent}%)`;
+  barEl.style.width = pct + "%";
+  barEl.className = "flash-bar-fill" + (pct > 90 ? " danger" : pct > 75 ? " warn" : "");
+}
+
+// --- Profile Diff ---
+function populateDiffSelectors() {
+  const opts = ['<option value="__current__">Aktuelle Einstellungen (Formular)</option>'];
+  state.profiles.proven.forEach(n => opts.push(`<option value="proven/${n}">[proven] ${n}</option>`));
+  state.profiles.experimental.forEach(n => opts.push(`<option value="experimental/${n}">[experimental] ${n}</option>`));
+  const html = opts.join("");
+  const selA = document.getElementById("diffSelectA");
+  const selB = document.getElementById("diffSelectB");
+  const prevA = selA.value, prevB = selB.value;
+  selA.innerHTML = html;
+  selB.innerHTML = html;
+  if (prevA) selA.value = prevA;
+  if (prevB) selB.value = prevB;
+  else if (state.profiles.proven.length) selB.value = "proven/" + state.profiles.proven[0];
+}
+
+async function fetchDiffConfig(key) {
+  if (key === "__current__") return collectConfig();
+  const idx = key.indexOf("/");
+  const group = key.slice(0, idx), name = key.slice(idx + 1);
+  const res = await fetch(`/api/profile?group=${encodeURIComponent(group)}&name=${encodeURIComponent(name)}`);
+  const data = await res.json();
+  return data.config || {};
+}
+
+function formatFlagNames(mask, list) {
+  const m = parseInt(mask || 128, 10);
+  const names = list.filter(f => (m & f.bit) > 0).map(f => f.title);
+  return `${m}` + (names.length ? ` (${names.join(", ")})` : " (keine)");
+}
+
+async function runProfileDiff() {
+  const keyA = document.getElementById("diffSelectA").value;
+  const keyB = document.getElementById("diffSelectB").value;
+  if (!keyA || !keyB) return;
+  const [cfgA, cfgB] = await Promise.all([fetchDiffConfig(keyA), fetchDiffConfig(keyB)]);
+  const showAll = document.getElementById("diffShowAll").checked;
+  const keys = [...NUMERIC_FIELDS, "display_type", "ACA", "ACA_EXPERIMENTAL"];
+  let diffs = 0;
+  const rows = [];
+  for (const k of keys) {
+    let vA = String(cfgA[k] ?? ""), vB = String(cfgB[k] ?? "");
+    const changed = vA !== vB;
+    if (changed) diffs++;
+    if (!changed && !showAll) continue;
+    if (k === "ACA") { vA = formatFlagNames(vA, ACA_FLAGS); vB = formatFlagNames(vB, ACA_FLAGS); }
+    if (k === "ACA_EXPERIMENTAL") { vA = formatFlagNames(vA, ACA_EXP_FLAGS); vB = formatFlagNames(vB, ACA_EXP_FLAGS); }
+    rows.push(`<tr class="${changed ? 'changed' : ''}"><td><code>${k}</code></td><td class="${changed ? 'val-a' : ''}">${vA}</td><td class="${changed ? 'val-b' : ''}">${vB}</td></tr>`);
+  }
+  document.getElementById("diffSummary").textContent = diffs === 0
+    ? "Beide Profile sind identisch."
+    : `${diffs} Unterschied${diffs === 1 ? "" : "e"} gefunden.`;
+  document.getElementById("diffTableBody").innerHTML = rows.join("") || '<tr><td colspan="3" style="color:var(--muted);">Keine Unterschiede.</td></tr>';
+}
+
+// --- Web Serial Diagnostics Monitor ---
+let serialPort = null, serialReader = null, serialActive = false, serialLines = [];
+
+if (!("serial" in navigator)) {
+  const el = document.getElementById("serialUnsupported");
+  if (el) el.style.display = "block";
+}
+
+function clearSerialLog() {
+  serialLines = [];
+  document.getElementById("serialLog").textContent = "";
+}
+
+async function toggleSerial() {
+  if (serialActive) {
+    serialActive = false;
+    try { if (serialReader) await serialReader.cancel(); } catch (e) {}
+    try { if (serialPort) await serialPort.close(); } catch (e) {}
+    serialPort = null; serialReader = null;
+    document.getElementById("btnSerialConnect").textContent = "Verbinden (COM-Port)";
+    const st = document.getElementById("serialStatus");
+    st.textContent = "Getrennt"; st.className = "status-pill";
+    return;
+  }
+  if (!("serial" in navigator)) {
+    showToast("Web Serial API wird nur in Chrome/Edge unterstützt.");
+    return;
+  }
+  try {
+    serialPort = await navigator.serial.requestPort();
+    const baudRate = parseInt(document.getElementById("serialBaud").value, 10) || 9600;
+    await serialPort.open({ baudRate });
+    serialActive = true;
+    document.getElementById("btnSerialConnect").textContent = "Trennen";
+    const st = document.getElementById("serialStatus");
+    st.textContent = `Verbunden (${baudRate} Baud)`; st.className = "status-pill ok";
+
+    const decoder = new TextDecoderStream();
+    serialPort.readable.pipeTo(decoder.writable).catch(() => {});
+    serialReader = decoder.readable.getReader();
+    let buffer = "";
+    while (serialActive) {
+      const { value, done } = await serialReader.read();
+      if (done) break;
+      buffer += value;
+      const parts = buffer.split(/\r?\n/);
+      buffer = parts.pop();
+      for (const line of parts) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        serialLines.push(trimmed);
+        if (serialLines.length > 200) serialLines.shift();
+        const logEl = document.getElementById("serialLog");
+        logEl.textContent = serialLines.join("\n");
+        logEl.scrollTop = logEl.scrollHeight;
+
+        // Parse standard DIAGNOSTICS CSV: control_state, current_target, PAS_is_active, BatteryCurrent, sum_torque, tqCalib
+        const cols = trimmed.split(",").map(s => s.trim());
+        if (cols.length >= 6 && cols.every(c => /^\d+$/.test(c))) {
+          document.getElementById("kpiState").textContent = cols[0];
+          document.getElementById("kpiTarget").textContent = cols[1];
+          document.getElementById("kpiPas").textContent = cols[2] === "1" ? "JA" : "NEIN";
+          document.getElementById("kpiCurrent").textContent = cols[3];
+          document.getElementById("kpiTorque").textContent = cols[4];
+          document.getElementById("kpiCalib").textContent = cols[5];
+          renderControlStateBadges(parseInt(cols[0], 10), "liveStateBadges");
+        }
+      }
+    }
+  } catch (err) {
+    if (serialActive) toggleSerial();
+    showToast("Serielle Verbindung beendet: " + err.message);
+  }
+}
+
 function switchTab(tabName) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+  if (tabName === "diff") runProfileDiff();
 }
 
 // Init event listeners

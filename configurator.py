@@ -366,6 +366,25 @@ def list_profiles() -> dict:
     return {"proven": proven, "experimental": experimental}
 
 
+STM8S105_FLASH_BYTES = 32768  # 32 KB Flash on STM8S105x6
+
+
+def parse_ihex_flash_bytes(hex_path: Path) -> dict:
+    """Count exact programmed Flash bytes from an Intel HEX file."""
+    if not hex_path.exists():
+        return {"flash_bytes": 0, "flash_max": STM8S105_FLASH_BYTES, "flash_percent": 0.0}
+    total = 0
+    for line in hex_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = line.strip()
+        if not line.startswith(":") or len(line) < 11:
+            continue
+        rec_type = int(line[7:9], 16)
+        if rec_type == 0:  # Data record
+            total += int(line[1:3], 16)
+    pct = round((total / STM8S105_FLASH_BYTES) * 100.0, 1)
+    return {"flash_bytes": total, "flash_max": STM8S105_FLASH_BYTES, "flash_percent": pct}
+
+
 def run_make_target(target: str) -> dict:
     env = os.environ.copy()
     extra_paths = [
@@ -388,15 +407,17 @@ def run_make_target(target: str) -> dict:
         )
         hex_path = ROOT_DIR / "build" / "firmware.hex"
         hex_size = hex_path.stat().st_size if hex_path.exists() else 0
+        flash_info = parse_ihex_flash_bytes(hex_path)
         return {
             "ok": proc.returncode == 0,
             "returncode": proc.returncode,
             "stdout": proc.stdout,
             "stderr": proc.stderr,
             "hex_size": hex_size,
+            **flash_info,
         }
     except Exception as exc:
-        return {"ok": False, "returncode": -1, "stdout": "", "stderr": str(exc), "hex_size": 0}
+        return {"ok": False, "returncode": -1, "stdout": "", "stderr": str(exc), "hex_size": 0, "flash_bytes": 0, "flash_max": STM8S105_FLASH_BYTES, "flash_percent": 0.0}
 
 
 class ConfiguratorHandler(BaseHTTPRequestHandler):
@@ -432,6 +453,7 @@ class ConfiguratorHandler(BaseHTTPRequestHandler):
                 "config": parse_config_h(CONFIG_H_PATH),
                 "profiles": list_profiles(),
                 "config_h_preview": CONFIG_H_PATH.read_text(encoding="utf-8", errors="replace") if CONFIG_H_PATH.exists() else "",
+                "flash": parse_ihex_flash_bytes(ROOT_DIR / "build" / "firmware.hex"),
             })
             return
 
