@@ -91,12 +91,12 @@ void hall_sensors_read_and_action(void) {
 					if (ui16_PWM_cycles_counter > 20) ui16_PWM_cycles_counter_total = ui16_PWM_cycles_counter;
 
 					ui16_PWM_cycles_counter = 0;
-					ui16_motor_speed_erps = ((uint16_t) ui16_pwm_cycles_second) / ui16_PWM_cycles_counter_total; // this division takes ~4.2us
+					if (ui16_PWM_cycles_counter_total > 0) {
+						ui16_motor_speed_erps = ((uint16_t) ui16_pwm_cycles_second) / ui16_PWM_cycles_counter_total; // this division takes ~4.2us
+					} else {
+						ui16_motor_speed_erps = 0;
+					}
 
-				}
-
-				if (ui16_motor_speed_erps == -1) {
-					ui16_motor_speed_erps = 0;
 				}
 				// update motor state based on motor speed
 				if (ui16_motor_speed_erps > 75) {

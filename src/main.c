@@ -37,19 +37,11 @@
 //uint16_t ui16_LPF_angle_adjust = 0;
 //uint16_t ui16_LPF_angle_adjust_temp = 0;
 
-uint16_t ui16_log1 = 0;
 volatile uint8_t ui8_slowloop_flag = 0;
 uint8_t ui8_veryslowloop_counter = 0;
 uint8_t ui8_ultraslowloop_counter = 0;
-uint16_t ui16_log2 = 0;
-uint8_t ui8_log = 0;
 uint8_t ui8_i = 0; //counter for ... next loop
-
-float float_kv = 0;
-float float_R = 0;
 uint8_t a = 0; //loop counter
-
-static int16_t i16_deziAmps;
 
 
 /////////////////////////////////////////////////////////////////////////////////////////////

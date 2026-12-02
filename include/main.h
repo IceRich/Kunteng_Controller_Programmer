@@ -34,11 +34,16 @@
 #define MIDDLE_PWM_VALUE_DUTY_CYCLE_MAX (PWM_VALUE_DUTY_CYCLE_MAX/2)
 
 
-extern uint16_t ui16_log1;
-extern uint16_t ui16_log2;
-extern uint8_t ui8_log;
 extern volatile uint8_t ui8_slowloop_flag;	//Flag for slow loop timing
 
+/* Atomic 16-bit read on 8-bit STM8 to prevent torn reads of ISR-updated variables */
+static inline uint16_t atomic_read_u16(volatile uint16_t *ptr) {
+	uint16_t val;
+	disableInterrupts();
+	val = *ptr;
+	enableInterrupts();
+	return val;
+}
 
 uint8_t update_advance_angle();
 #endif

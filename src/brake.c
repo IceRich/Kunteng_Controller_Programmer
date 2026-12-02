@@ -20,17 +20,7 @@
 // Brake signal
 void EXTI_PORTA_IRQHandler(void) __interrupt(EXTI_PORTA_IRQHANDLER)
 {
-  if (brake_is_set())
-  {
-    //brake_coast_enable ();
-    //stop_cruise_control ();
-  }
-  else
-  {
-    //brake_coast_disable ();
-    //pwm_set_duty_cycle (0);
-    //stop_cruise_control ();
-  }
+  // Brake state is polled in slow loop (ACAsetPoint.c)
 }
 
 void brake_init (void)

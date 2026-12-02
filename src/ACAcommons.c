@@ -87,12 +87,16 @@ uint32_t PI_control(uint16_t pv, uint16_t setpoint, uint8_t uint_PWM_Enable) {
 }
 
 void updateSpeeds(void) {
+	uint16_t speed_ticks = atomic_read_u16(&ui16_time_ticks_for_speed_calculation);
 	// Update speed after speed interrupt occurrence
 	if (ui8_SPEED_Flag) {
-		if (ui16_time_ticks_for_speed_calculation > 1500) {
+		if (speed_ticks > 1500) {
 			//ignore spikes speed information, Do nothing if derived speed would be greater ca. 82km/h with 28" wheel
+			disableInterrupts();
 			ui16_time_ticks_between_speed_interrupt = ui16_time_ticks_for_speed_calculation; //save recent speed
 			ui16_time_ticks_for_speed_calculation = 0; //reset speed counter
+			enableInterrupts();
+			speed_ticks = 0;
 
 			ui32_speed_sensor_rpks_accumulated -= ui32_speed_sensor_rpks_accumulated >> 2;
 			ui32_speed_sensor_rpks_accumulated += (((uint32_t)ui16_pwm_cycles_second)*1000) / ((uint32_t) ui16_time_ticks_between_speed_interrupt); // speed in rounds per 1000 seconds
@@ -105,10 +109,10 @@ void updateSpeeds(void) {
 	//if wheel isn't turning, reset speed
 	// FIXME, the following is gathered from two places that were executed just in that order
 	// distinction 40000/65529 doesn't really make much sense
-	if (ui16_time_ticks_for_speed_calculation > 40000) {
+	if (speed_ticks > 40000) {
 		ui32_speed_sensor_rpks = 0;
 	}
-	if (ui16_time_ticks_for_speed_calculation > 65529 && ui16_time_ticks_between_speed_interrupt != 65530) {
+	if (speed_ticks > 65529 && ui16_time_ticks_between_speed_interrupt != 65530) {
 		ui16_time_ticks_between_speed_interrupt = 65530; //Set Display to 0 km/h
 		PAS_act = 0; //Set PAS indicator to 0 to avoid motor startig, if pushing backwards from standstill
 	}
@@ -213,7 +217,7 @@ void updateRequestedTorque(void) {
 
 void checkPasInActivity(void) {
 	ui8_PAS_update_call_when_inactive_counter++;
-	if (ui16_time_ticks_for_pas_calculation > timeout) {
+	if (atomic_read_u16(&ui16_time_ticks_for_pas_calculation) > timeout) {
 		// updatePasStatus does not fire if pas inactive, so set interval to reasonably high value here
 		ui16_time_ticks_between_pas_interrupt = 64000L;
 		// also ensure torque array slowly resets
@@ -243,7 +247,7 @@ void updatePasStatus(void) {
 	if (ui8_PAS_Flag == 1) {
 		ui8_PAS_Flag = 0; //reset interrupt flag
 
-		ui16_time_ticks_between_pas_interrupt = ui16_time_ticks_for_pas_calculation; //save recent cadence
+		ui16_time_ticks_between_pas_interrupt = atomic_read_u16(&ui16_time_ticks_for_pas_calculation); //save recent cadence
 		ui16_PAS_High = ui16_PAS_High_Counter;
 
 		if ((0 == (ui16_aca_flags & PAS_INVERTED)) && ((float) ui16_time_ticks_between_pas_interrupt / (float) ui16_PAS_High > flt_s_pas_threshold)) {
@@ -273,7 +277,9 @@ void updatePasStatus(void) {
 		}
 
 		updatePasDir();
+		disableInterrupts();
 		ui16_time_ticks_for_pas_calculation = 1;
+		enableInterrupts();
 		ui16_PAS_High_Counter = 1; //reset PAS Counter
 		ui8_PAS_update_call_when_inactive_counter = 0;
 	}
@@ -285,7 +291,7 @@ void updateSlowLoopStates(void) {
 		ui16_no_pass_counter++;
 	}
 	
-	if (ui16_motor_speed_erps == 0) {
+	if (atomic_read_u16(&ui16_motor_speed_erps) == 0) {
 		if (ui16_idle_counter < 64000){
 			ui16_idle_counter++;
 		}
