@@ -523,6 +523,36 @@ class ConfiguratorHandler(BaseHTTPRequestHandler):
             self._send_json(result)
             return
 
+        if parsed.path == "/api/profile/delete":
+            data = self._read_json_body()
+            name = (data.get("name") or "").strip()
+            target = (EXPERIMENTAL_DIR / name).resolve()
+            if not name or not str(target).startswith(str(EXPERIMENTAL_DIR.resolve())) or not target.exists():
+                self._send_json({"ok": False, "error": "Profil nicht gefunden (nur eigene/experimental Profile löschbar)."}, status=404)
+                return
+            target.unlink()
+            self._send_json({"ok": True, "profiles": list_profiles()})
+            return
+
+        if parsed.path == "/api/profile/rename":
+            data = self._read_json_body()
+            old_name = (data.get("old_name") or "").strip()
+            new_name = (data.get("new_name") or "").strip()
+            src = (EXPERIMENTAL_DIR / old_name).resolve()
+            if not old_name or not new_name or not str(src).startswith(str(EXPERIMENTAL_DIR.resolve())) or not src.exists():
+                self._send_json({"ok": False, "error": "Profil nicht gefunden."}, status=404)
+                return
+            safe_new = re.sub(r"[^a-zA-Z0-9._\-]", "_", new_name)
+            if not safe_new.endswith(".ini"):
+                safe_new += ".ini"
+            dst = (EXPERIMENTAL_DIR / safe_new).resolve()
+            if not str(dst).startswith(str(EXPERIMENTAL_DIR.resolve())):
+                self._send_json({"ok": False, "error": "Ungültiger Dateiname."}, status=400)
+                return
+            src.rename(dst)
+            self._send_json({"ok": True, "new_name": safe_new, "profiles": list_profiles()})
+            return
+
         self.send_error(404)
 
 
